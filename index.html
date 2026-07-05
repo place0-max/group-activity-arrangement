@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>모둠 뽑기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board-green: #1e3d2f;
+    --board-green-dark: #142a20;
+    --board-frame: #6b4226;
+    --chalk-white: #f4f1e8;
+    --chalk-yellow: #f4d35e;
+    --wood-brown: #b3805a;
+    --wood-brown-dark: #8a5c3b;
+    --wood-light: #d9b48f;
+    --paper: #f5efe2;
+    --paper-card: #fffdf8;
+    --ink: #2b2118;
+    --ink-soft: #6b5d4f;
+    --accent-red: #c0453a;
+    --line: #e2d6bf;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Noto Sans KR', sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    min-height:100vh;
+  }
+  .chalk{ font-family:'Gaegu', sans-serif; }
+
+  /* ===== layout screens ===== */
+  #app{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 60px;
+    position: relative;
+  }
+  .screen{ display:none; }
+  .screen.active{ display:block; }
+
+  /* ===== setup screen ===== */
+  .setup-header{
+    text-align:center;
+    margin-bottom: 22px;
+  }
+  .setup-header .title-board{
+    display:inline-block;
+    background: var(--board-green);
+    border: 8px solid var(--board-frame);
+    border-radius: 10px;
+    padding: 16px 40px;
+    box-shadow: 0 10px 0 rgba(0,0,0,0.08), 0 14px 24px rgba(0,0,0,0.15);
+  }
+  .setup-header h1{
+    font-family:'Gaegu', sans-serif;
+    font-weight:700;
+    color: var(--chalk-white);
+    font-size: 34px;
+    margin:0;
+    letter-spacing: 2px;
+  }
+  .setup-header p{
+    margin: 10px 0 0;
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+
+  .card{
+    background: var(--paper-card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 4px 14px rgba(60,45,20,0.06);
+    padding: 26px 28px;
+    margin-bottom: 20px;
+  }
+  .card h2{
+    font-size: 16px;
+    margin: 0 0 16px;
+    color: var(--ink);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .card h2 .tag{
+    background: var(--chalk-yellow);
+    color: var(--ink);
+    font-size:12px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-weight:700;
+  }
+
+  .row{
+    display:flex;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .field{
+    flex: 1;
+    min-width: 160px;
+  }
+  .field label{
+    display:block;
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+  .field input[type=number]{
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 16px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--ink);
+  }
+  .field input[type=number]:focus{
+    outline: 2px solid var(--wood-brown);
+    outline-offset: 1px;
+  }
+
+  textarea{
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: inherit;
+    line-height: 1.6;
+    background: #fff;
+    color: var(--ink);
+  }
+  textarea:focus{
+    outline: 2px solid var(--wood-brown);
+    outline-offset: 1px;
+  }
+  .paste-hint{
+    font-size: 12px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+  }
+
+  .count-bar{
+    display:flex;
+    align-items:center;
+    justify-content: space-between;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .count-pill{
+    background: #eef3ec;
+    border: 1px solid #cfe0d3;
+    color: #2c4a3b;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .plan-pill{
+    background: #fbf0da;
+    border: 1px solid #eed7ab;
+    color: #7a5a1e;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .warn-pill{
+    background: #fbe7e5;
+    border: 1px solid #eab8b2;
+    color: var(--accent-red);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .btn-primary{
+    display:block;
+    width: 100%;
+    margin-top: 22px;
+    padding: 16px;
+    border: none;
+    border-radius: 12px;
+    background: var(--board-green);
+    color: var(--chalk-white);
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'Gaegu', sans-serif;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform .12s ease, background .2s ease;
+    box-shadow: 0 6px 0 var(--board-green-dark);
+  }
+  .btn-primary:hover:not(:disabled){ transform: translateY(-2px); }
+  .btn-primary:active:not(:disabled){ transform: translateY(2px); box-shadow: 0 3px 0 var(--board-green-dark); }
+  .btn-primary:disabled{
+    background: #b9bdb9;
+    box-shadow: 0 6px 0 #9a9e9a;
+    cursor: not-allowed;
+  }
+
+  .btn-secondary{
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid var(--wood-brown-dark);
+    background: var(--wood-light);
+    color: var(--wood-brown-dark);
+    font-weight: 700;
+    font-family: 'Gaegu', sans-serif;
+    font-size: 15px;
+    cursor: pointer;
+  }
+  .btn-secondary:hover{ background: var(--wood-brown); color:#fff; }
+
+  /* ===== countdown overlay ===== */
+  #countdown-overlay{
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 40%, var(--board-green) 0%, var(--board-green-dark) 100%);
+    display:none;
+    align-items:center;
+    justify-content:center;
+    z-index: 999;
+  }
+  #countdown-overlay.active{ display:flex; }
+  #countdown-number{
+    font-family:'Gaegu', sans-serif;
+    font-weight:700;
+    color: var(--chalk-white);
+    font-size: 180px;
+    text-shadow: 0 0 30px rgba(244,241,232,0.35);
+  }
+  @keyframes popIn{
+    0%{ transform: scale(0.3); opacity:0; }
+    60%{ transform: scale(1.15); opacity:1; }
+    100%{ transform: scale(1); opacity:1; }
+  }
+  .pop{ animation: popIn 0.5s ease; }
+  #countdown-caption{
+    position:absolute;
+    bottom: 14%;
+    color: var(--chalk-white);
+    font-family:'Gaegu', sans-serif;
+    font-size: 20px;
+    opacity: 0.85;
+    letter-spacing: 2px;
+  }
+
+  /* ===== result screen ===== */
+  #result-screen{ text-align:center; }
+  .classroom-front{
+    max-width: 640px;
+    margin: 0 auto 30px;
+  }
+  .board{
+    background: var(--board-green);
+    border: 10px solid var(--board-frame);
+    border-radius: 12px;
+    padding: 22px 20px;
+    box-shadow: 0 10px 0 rgba(0,0,0,0.08), 0 16px 26px rgba(0,0,0,0.15);
+    position: relative;
+    overflow: hidden;
+  }
+  .board::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(255,255,255,0.05) 0, transparent 40%),
+      radial-gradient(circle at 80% 70%, rgba(255,255,255,0.04) 0, transparent 45%);
+    pointer-events:none;
+  }
+  .board h2{
+    font-family:'Gaegu', sans-serif;
+    color: var(--chalk-white);
+    font-size: 30px;
+    margin: 0;
+    letter-spacing: 3px;
+  }
+  .podium{
+    width: 130px;
+    height: 46px;
+    margin: 14px auto 0;
+    background: linear-gradient(180deg, var(--wood-brown) 0%, var(--wood-brown-dark) 100%);
+    border-radius: 6px 6px 3px 3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color: var(--chalk-white);
+    font-family:'Gaegu', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.18);
+    position: relative;
+  }
+  .podium::after{
+    content:"";
+    position:absolute;
+    bottom:-8px;
+    left: 10px;
+    right: 10px;
+    height: 8px;
+    background: var(--wood-brown-dark);
+    border-radius: 0 0 4px 4px;
+    opacity: 0.6;
+  }
+
+  .groups-grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 22px;
+    margin-top: 10px;
+  }
+  .group-box{
+    background: linear-gradient(180deg, #fffdf8 0%, #f7efe2 100%);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 16px 14px 14px;
+    box-shadow: 0 4px 10px rgba(60,45,20,0.06);
+    position: relative;
+  }
+  .group-flag{
+    position:absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--chalk-yellow);
+    color: var(--ink);
+    font-family:'Gaegu', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    padding: 4px 16px;
+    border-radius: 999px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.12);
+    white-space: nowrap;
+  }
+  .desks{
+    margin-top: 14px;
+    display:grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .desk{
+    background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-brown) 100%);
+    color: #3a2312;
+    border-radius: 8px;
+    padding: 9px 6px;
+    font-size: 13px;
+    font-weight: 700;
+    text-align:center;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.12);
+    word-break: keep-all;
+  }
+
+  .result-actions{
+    margin-top: 34px;
+    display:flex;
+    justify-content:center;
+    gap: 12px;
+  }
+
+  @media (max-width: 720px){
+    .groups-grid{ grid-template-columns: repeat(2, 1fr); }
+    #countdown-number{ font-size: 120px; }
+  }
+  @media (max-width: 460px){
+    .groups-grid{ grid-template-columns: 1fr; }
+    .row{ flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===================== SETUP SCREEN ===================== -->
+  <section id="setup-screen" class="screen active">
+    <div class="setup-header">
+      <div class="title-board">
+        <h1 class="chalk">모둠 뽑기</h1>
+      </div>
+      <p>학생 명단을 붙여넣고, 모둠 인원을 정하면 무작위로 모둠을 구성해 드려요.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="tag">STEP 1</span> 모둠 인원 설정</h2>
+      <div class="row">
+        <div class="field">
+          <label for="minSize">모둠당 최소 인원</label>
+          <input type="number" id="minSize" value="4" min="2" max="10">
+        </div>
+        <div class="field">
+          <label for="maxSize">모둠당 최대 인원</label>
+          <input type="number" id="maxSize" value="6" min="2" max="10">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="tag">STEP 2</span> 학생 명단 붙여넣기</h2>
+      <textarea id="nameInput" placeholder="엑셀에서 학생 이름 목록을 복사한 뒤 여기에 붙여넣으세요.
+예)
+1  김민준
+2  이서연
+3  박도윤
+..."></textarea>
+      <div class="paste-hint">번호와 이름이 함께 복사되어도 자동으로 이름만 인식합니다. 한 줄에 한 명씩 입력해 주세요.</div>
+
+      <div class="count-bar">
+        <span class="count-pill" id="countPill">인식된 학생 수: 0명</span>
+        <span id="planPill"></span>
+      </div>
+    </div>
+
+    <button class="btn-primary" id="startBtn" disabled>모둠 구성하기</button>
+  </section>
+
+  <!-- ===================== RESULT SCREEN ===================== -->
+  <section id="result-screen" class="screen">
+    <div class="classroom-front">
+      <div class="board">
+        <h2 class="chalk">모둠 구성 결과</h2>
+        <div class="podium">교탁</div>
+      </div>
+    </div>
+
+    <div class="groups-grid" id="groupsGrid"></div>
+
+    <div class="result-actions">
+      <button class="btn-secondary" id="reshuffleBtn">다시 뽑기</button>
+      <button class="btn-secondary" id="backBtn">명단 다시 입력</button>
+    </div>
+  </section>
+
+</div>
+
+<!-- ===================== COUNTDOWN OVERLAY ===================== -->
+<div id="countdown-overlay">
+  <div id="countdown-number" class="chalk pop">3</div>
+  <div id="countdown-caption" class="chalk">모둠을 구성하고 있어요...</div>
+</div>
+
+<script>
+(function(){
+  const nameInput = document.getElementById('nameInput');
+  const minSizeInput = document.getElementById('minSize');
+  const maxSizeInput = document.getElementById('maxSize');
+  const countPill = document.getElementById('countPill');
+  const planPill = document.getElementById('planPill');
+  const startBtn = document.getElementById('startBtn');
+  const setupScreen = document.getElementById('setup-screen');
+  const resultScreen = document.getElementById('result-screen');
+  const overlay = document.getElementById('countdown-overlay');
+  const countdownNumber = document.getElementById('countdown-number');
+  const groupsGrid = document.getElementById('groupsGrid');
+  const reshuffleBtn = document.getElementById('reshuffleBtn');
+  const backBtn = document.getElementById('backBtn');
+
+  let currentNames = [];
+
+  function parseNames(text){
+    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(l => l.length > 0);
+    const names = lines.map(line => {
+      const cells = line.split('\t').map(c => c.trim()).filter(c => c.length > 0);
+      if (cells.length === 0) return null;
+      for (let i = cells.length - 1; i >= 0; i--){
+        if (!/^\d+$/.test(cells[i])) return cells[i];
+      }
+      return cells[cells.length - 1];
+    }).filter(Boolean);
+    return names;
+  }
+
+  function computePlan(n, min, max){
+    if (min <= 0 || max <= 0 || min > max || n <= 0) return null;
+    let best = null;
+    const gMin = Math.max(1, Math.ceil(n / max));
+    const gMax = Math.max(1, Math.floor(n / min));
+    for (let g = gMin; g <= gMax; g++){
+      const base = Math.floor(n / g);
+      const extra = n % g;
+      const smallSize = base;
+      const bigSize = extra > 0 ? base + 1 : base;
+      if (smallSize >= min && bigSize <= max){
+        const mid = (min + max) / 2;
+        const score = Math.abs(((smallSize + bigSize) / 2) - mid) * 100 + g;
+        if (!best || score < best.score){
+          best = { g, base, extra, score };
+        }
+      }
+    }
+    if (!best) return null;
+    const sizes = [];
+    for (let i = 0; i < best.g; i++){
+      sizes.push(best.base + (i < best.extra ? 1 : 0));
+    }
+    return { groupCount: best.g, sizes };
+  }
+
+  function updateStatus(){
+    const names = parseNames(nameInput.value);
+    currentNames = names;
+    countPill.textContent = `인식된 학생 수: ${names.length}명`;
+
+    const min = parseInt(minSizeInput.value, 10);
+    const max = parseInt(maxSizeInput.value, 10);
+
+    if (names.length === 0){
+      planPill.innerHTML = '';
+      startBtn.disabled = true;
+      return;
+    }
+
+    const plan = computePlan(names.length, min, max);
+    if (!plan){
+      planPill.innerHTML = `<span class="warn-pill">이 인원으로는 ${min}~${max}명 모둠을 만들 수 없어요. 인원을 조정해 주세요.</span>`;
+      startBtn.disabled = true;
+    } else {
+      const sizeSummary = [...new Set(plan.sizes)].sort((a,b)=>a-b).join('~');
+      planPill.innerHTML = `<span class="plan-pill">${plan.groupCount}개 모둠 · 모둠당 ${sizeSummary}명</span>`;
+      startBtn.disabled = false;
+    }
+  }
+
+  nameInput.addEventListener('input', updateStatus);
+  minSizeInput.addEventListener('input', updateStatus);
+  maxSizeInput.addEventListener('input', updateStatus);
+
+  function shuffle(arr){
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function buildGroups(){
+    const min = parseInt(minSizeInput.value, 10);
+    const max = parseInt(maxSizeInput.value, 10);
+    const plan = computePlan(currentNames.length, min, max);
+    if (!plan) return null;
+
+    const shuffled = shuffle(currentNames);
+    const groups = [];
+    let idx = 0;
+    for (let i = 0; i < plan.groupCount; i++){
+      const size = plan.sizes[i];
+      groups.push(shuffled.slice(idx, idx + size));
+      idx += size;
+    }
+    return shuffle(groups); // randomize group order/position too
+  }
+
+  function renderGroups(groups){
+    groupsGrid.innerHTML = '';
+    groups.forEach((members, i) => {
+      const box = document.createElement('div');
+      box.className = 'group-box';
+
+      const flag = document.createElement('div');
+      flag.className = 'group-flag chalk';
+      flag.textContent = `${i + 1}모둠`;
+      box.appendChild(flag);
+
+      const desks = document.createElement('div');
+      desks.className = 'desks';
+      members.forEach(name => {
+        const desk = document.createElement('div');
+        desk.className = 'desk';
+        desk.textContent = name;
+        desks.appendChild(desk);
+      });
+      box.appendChild(desks);
+
+      groupsGrid.appendChild(box);
+    });
+  }
+
+  function runCountdown(onDone){
+    overlay.classList.add('active');
+    let count = 3;
+    countdownNumber.textContent = count;
+    countdownNumber.classList.remove('pop');
+    void countdownNumber.offsetWidth;
+    countdownNumber.classList.add('pop');
+
+    const timer = setInterval(() => {
+      count--;
+      if (count > 0){
+        countdownNumber.textContent = count;
+        countdownNumber.classList.remove('pop');
+        void countdownNumber.offsetWidth;
+        countdownNumber.classList.add('pop');
+      } else {
+        clearInterval(timer);
+        overlay.classList.remove('active');
+        onDone();
+      }
+    }, 1000);
+  }
+
+  function goToResult(){
+    const groups = buildGroups();
+    if (!groups) return;
+    renderGroups(groups);
+    setupScreen.classList.remove('active');
+    resultScreen.classList.add('active');
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (startBtn.disabled) return;
+    runCountdown(goToResult);
+  });
+
+  reshuffleBtn.addEventListener('click', () => {
+    runCountdown(goToResult);
+  });
+
+  backBtn.addEventListener('click', () => {
+    resultScreen.classList.remove('active');
+    setupScreen.classList.add('active');
+  });
+
+  updateStatus();
+})();
+</script>
+
+</body>
+</html>
